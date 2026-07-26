@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CroweLM Endpoints | Crowe Logic</title>
+<link rel="canonical" href="https://crowelm.crowelogic.com/">
+<meta name="description" content="One endpoint, your own key, frontier models in the tools your team already uses. Per-key limits, live usage, no shared credit pool.">
+<link rel="icon" href="/brand/crowelogic-mark.svg" type="image/png">
+<style>
+@font-face{font-family:Inter;src:url('/fonts/inter-latin.woff2');font-display:swap}
+@font-face{font-family:Fraunces;src:url('/fonts/fraunces-latin.woff2');font-display:swap}
+@font-face{font-family:JetBrains;src:url('/fonts/jetbrains-mono-latin.woff2');font-display:swap}
+:root{--black:#080a0d;--ink:#111419;--paper:#f2efe7;--quiet:#aaa89f;--line:rgba(255,255,255,.12);--gold:#d6b96b;--blue:#8fb8ff;--serif:Fraunces,Georgia,serif;--sans:Inter,Arial,sans-serif;--mono:JetBrains,monospace;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--black);color:var(--paper);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.shell{width:min(1280px,calc(100% - 48px));margin:auto}
+.nav{height:82px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:650;letter-spacing:-.02em}
+.brand img{width:34px;height:34px;display:block}
+.nav-links{margin-left:auto;display:flex;align-items:center;gap:28px}
+.nav-links a{font-size:13px;text-decoration:none;color:var(--quiet)}
+.nav-links .contact{color:var(--paper);border-bottom:1px solid var(--gold);padding-bottom:4px}
+.overline,.label{font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.hero{padding:clamp(70px,9vw,130px) 0 80px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(400px,.85fr);gap:6vw;align-items:center}
+h1{font:400 clamp(46px,6.4vw,92px)/.94 var(--serif);letter-spacing:-.05em;margin:24px 0 28px}
+h1 i{font-weight:350;color:var(--gold)}
+.intro{font-size:clamp(17px,1.5vw,20px);line-height:1.6;color:#c8c5bc;max-width:620px}
+.actions{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap}
+.button{display:inline-flex;align-items:center;justify-content:center;padding:13px 18px;border:1px solid var(--line);text-decoration:none;font-size:13px;transition:background var(--ease) 120ms}
+.button:hover{background:#0f131a}
+.button.primary{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.button.primary:hover{background:#fff}
+.term{border:1px solid rgba(214,185,107,.32);background:#0c0f14;box-shadow:0 38px 100px #000,inset 0 1px 0 rgba(255,255,255,.06)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--quiet)}
+.term-bar b{margin-left:auto;color:var(--blue);font-weight:400}
+.term pre{margin:0;padding:22px 20px;font:12.5px/1.85 var(--mono);color:#d8d4c8;overflow-x:auto}
+.term .c{color:#7d7a72}.term .k{color:var(--gold)}.term .s{color:var(--blue)}
+section{padding:110px 0;border-top:1px solid var(--line)}
+h2{font:420 clamp(34px,4.2vw,58px)/1 var(--serif);letter-spacing:-.04em;margin:16px 0 0}
+.lede{color:var(--quiet);line-height:1.65;max-width:640px;margin:22px 0 0;font-size:16px}
+.lanes{margin-top:52px;border-top:1px solid var(--line)}
+.lane{display:grid;grid-template-columns:200px 1fr 150px;gap:28px;padding:24px 0;border-bottom:1px solid var(--line);align-items:baseline;transition:background var(--ease) 120ms}
+.lane:hover{background:#0f131a}
+.lane h3{font:400 23px var(--serif);margin:0}
+.lane code{font:11.5px var(--mono);color:var(--gold);display:block;margin-top:7px}
+.lane p{color:var(--quiet);font-size:14.5px;line-height:1.65;margin:0}
+.lane small{font:10px var(--mono);text-transform:uppercase;letter-spacing:.11em;color:var(--blue)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin-top:52px;border:1px solid var(--line)}
+.cell{background:var(--black);padding:30px 26px}
+.cell b{display:block;font:400 21px var(--serif);margin-bottom:12px}
+.cell p{color:var(--quiet);font-size:14px;line-height:1.7;margin:0}
+.cell span{font:10px var(--mono);color:var(--gold);letter-spacing:.11em;text-transform:uppercase}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:52px}
+.plan{border:1px solid var(--line);padding:32px 28px;display:flex;flex-direction:column}
+.plan.feature{border-color:rgba(214,185,107,.45)}
+.plan h3{font:400 26px var(--serif);margin:14px 0 6px}
+.plan .price{font:400 44px/1 var(--serif);letter-spacing:-.03em;margin:18px 0 4px}
+.plan .price small{font:12px var(--mono);color:var(--quiet);letter-spacing:.04em}
+.plan ul{list-style:none;padding:0;margin:26px 0 0;flex:1}
+.plan li{color:var(--quiet);font-size:14px;line-height:1.6;padding:9px 0;border-top:1px solid var(--line)}
+.plan .button{margin-top:28px}
+.close{padding:130px 0}
+.close h2{font:400 clamp(42px,6vw,86px)/.95 var(--serif);letter-spacing:-.05em;max-width:880px;margin:20px 0 40px}
+.footer{border-top:1px solid var(--line);padding:28px 0 45px;display:flex;gap:20px;color:var(--quiet);font-size:12px}
+.footer span:last-child{margin-left:auto}
+@media(max-width:900px){
+ .shell{width:min(100% - 30px,680px)}
+ .nav-links a:not(.contact){display:none}
+ .hero{grid-template-columns:1fr;padding-top:64px}
+ .lane{grid-template-columns:1fr;gap:10px}
+ .grid3,.plans{grid-template-columns:1fr}
+ section{padding:80px 0}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="shell nav">
+  <a class="brand" href="/"><img src="/brand/crowelogic-mark.svg" alt=""><span>Crowe Logic</span></a>
+  <div class="nav-links"><a href="#lanes">Models</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a class="contact" href="mailto:michael@crowelogic.com?subject=CroweLM%20Endpoints">Get a key</a></div>
+</nav>
+
+<main class="shell hero">
+  <div>
+    <div class="overline">CroweLM Endpoints</div>
+    <h1>Put CroweLM inside your <i>company.</i></h1>
+    <p class="intro">One endpoint, one key, and a catalog of frontier models available in the tools your team already uses. Works with GitHub Copilot, Cursor, your terminal, or your own code. No shared credit pool to run dry in the middle of a build.</p>
+    <div class="actions">
+      <a class="button primary" href="mailto:michael@crowelogic.com?subject=CroweLM%20Endpoints">Get a key</a>
+      <a class="button" href="#lanes">See the models</a>
+    </div>
+  </div>
+  <div class="term">
+    <div class="term-bar"><span>Drop-in</span><b>OpenAI compatible</b></div>
+<pre><span class="c"># point any client at your endpoint</span>
+export OPENAI_BASE_URL=<span class="s">"https://models.crowelogic.com/v1"</span>
+export OPENAI_API_KEY=<span class="s">"crowelm-live-..."</span>
+
+<span class="c"># then use it like anything else</span>
+curl <span class="k">$OPENAI_BASE_URL</span>/chat/completions \
+  -H <span class="s">"Authorization: Bearer $OPENAI_API_KEY"</span> \
+  -d <span class="s">'{"model":"crowelm-apex",
+       "messages":[{"role":"user",
+                    "content":"ship it"}]}'</span>
+</pre>
+  </div>
+</main>
+
+<section class="shell" id="lanes">
+  <div class="label">The catalog</div>
+  <h2>Five lanes, one interface.</h2>
+  <p class="lede">Each lane is tuned to a job rather than a vendor. We route the underlying model, so we can improve what sits behind a lane without you changing a line of configuration.</p>
+  <div class="lanes">
+    <div class="lane"><div><h3>Apex</h3><code>crowelm-apex</code></div><p>The top lane. Hard reasoning, architecture decisions, and the problems worth spending real compute on.</p><small>Frontier</small></div>
+    <div class="lane"><div><h3>Core</h3><code>crowelm-core</code></div><p>The everyday workhorse. Fast enough for agent loops, strong enough for production code.</p><small>Balanced</small></div>
+    <div class="lane"><div><h3>Code</h3><code>crowelm-code</code></div><p>Purpose-built for writing and editing code. The most economical lane for high-volume agentic work.</p><small>Throughput</small></div>
+    <div class="lane"><div><h3>Reason</h3><code>crowelm-reason</code></div><p>Extended deliberation for analysis, review, and problems where the first answer is usually wrong.</p><small>Deliberate</small></div>
+    <div class="lane"><div><h3>Flash</h3><code>crowelm-flash</code></div><p>Low latency for classification, extraction, and the high-frequency calls inside a pipeline.</p><small>Fast</small></div>
+  </div>
+</section>
+
+<section class="shell" id="how">
+  <div class="label">How it works</div>
+  <h2>Three steps, no migration.</h2>
+  <div class="grid3">
+    <div class="cell"><span>01</span><b>Point your client</b><p>Anything that speaks the OpenAI chat completions format works unchanged. Copilot, Cursor, opencode, the OpenAI SDKs, or a plain curl.</p></div>
+    <div class="cell"><span>02</span><b>Use your key</b><p>Every key is scoped to the lanes you bought, with its own rate limit, daily ceiling, and monthly ceiling. Your usage is visible at any time.</p></div>
+    <div class="cell"><span>03</span><b>Pick a lane</b><p>Send a model name and go. Streaming and tool calling are supported on every lane, so agent loops work the same as chat.</p></div>
+  </div>
+</section>
+
+<section class="shell">
+  <div class="label">What you get</div>
+  <h2>Built for teams that ran out of credits.</h2>
+  <div class="grid3">
+    <div class="cell"><span>Capacity</span><b>Not a shared pool</b><p>Your limits are yours. Nobody else's usage throttles you, and nothing goes dark mid-sprint because a company-wide allowance ran out.</p></div>
+    <div class="cell"><span>Control</span><b>Ceilings you set</b><p>Per-key rate limits and spend ceilings, enforced server side. Set a hard monthly number and it cannot be exceeded by accident.</p></div>
+    <div class="cell"><span>Visibility</span><b>Usage on demand</b><p>A usage endpoint returns your plan, your caps, and your current consumption. No waiting for an invoice to find out where you stand.</p></div>
+    <div class="cell"><span>Compatibility</span><b>Streaming and tools</b><p>Server-sent events and native tool calling on every lane, verified against real agentic clients rather than assumed.</p></div>
+    <div class="cell"><span>Portability</span><b>Stable names</b><p>Lane names stay fixed while the models behind them improve. You upgrade by doing nothing.</p></div>
+    <div class="cell"><span>Privacy</span><b>Your traffic</b><p>Requests go to your endpoint with your key. We do not train on your traffic and we do not resell it.</p></div>
+  </div>
+</section>
+
+<section class="shell" id="pricing">
+  <div class="label">Pricing</div>
+  <h2>Priced per seat, capped by design.</h2>
+  <p class="lede">Every plan includes a monthly usage ceiling enforced at the gateway. If you need more, we raise it deliberately rather than surprising you with a bill.</p>
+  <div class="plans">
+    <div class="plan">
+      <span class="label">Solo</span>
+      <h3>For one builder</h3>
+      <div class="price">$150<small> / month</small></div>
+      <ul>
+        <li>Core and Code lanes</li>
+        <li>Your own endpoint and key</li>
+        <li>Rate and spend ceilings included</li>
+        <li>Usage endpoint</li>
+      </ul>
+      <a class="button" href="mailto:michael@crowelogic.com?subject=CroweLM%20Solo">Start</a>
+    </div>
+    <div class="plan feature">
+      <span class="label">Studio</span>
+      <h3>For a small team</h3>
+      <div class="price">$250<small> / month</small></div>
+      <ul>
+        <li>All five lanes, including Apex</li>
+        <li>Higher monthly ceiling</li>
+        <li>Per-seat keys with separate limits</li>
+        <li>Direct line for support</li>
+      </ul>
+      <a class="button primary" href="mailto:michael@crowelogic.com?subject=CroweLM%20Studio">Start</a>
+    </div>
+    <div class="plan">
+      <span class="label">Company</span>
+      <h3>For your stack</h3>
+      <div class="price">Custom</div>
+      <ul>
+        <li>Dedicated capacity</li>
+        <li>Private and custom-trained models</li>
+        <li>Your own lane names and routing</li>
+        <li>Volume terms</li>
+      </ul>
+      <a class="button" href="mailto:michael@crowelogic.com?subject=CroweLM%20for%20our%20company">Talk to us</a>
+    </div>
+  </div>
+  <p class="lede" style="margin-top:32px">Prepay three months and take $50 per month off Solo or Studio.</p>
+</section>
+
+<section class="shell close">
+  <div class="label">Get started</div>
+  <h2>Tell us what you build in, and we will send a key.</h2>
+  <div class="actions">
+    <a class="button primary" href="mailto:michael@crowelogic.com?subject=CroweLM%20Endpoints">Get a key</a>
+    <a class="button" href="/">Crowe Logic</a>
+  </div>
+</section>
+
+<footer class="shell footer">
+  <span>Crowe Logic, Phoenix, Arizona</span>
+  <span>CroweLM Endpoints</span>
+  <span><a href="mailto:michael@crowelogic.com">michael@crowelogic.com</a></span>
+</footer>
+</body>
+</html>

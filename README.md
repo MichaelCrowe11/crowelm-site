@@ -6,6 +6,13 @@ A single static page. `index.html` is self-contained (inline CSS, no build step)
 `fonts/` hold the assets it references. Served by GitHub Pages straight from the repository root —
 there is no build config — with the custom domain set in `CNAME`.
 
+## Contents
+
+- `index.html` + `brand/` + `fonts/` — the marketing site above.
+- [`console/`](console/) — the CroweLM console: the chat interface itself, built
+  against the platform spec. A Next.js app with its own build; it is not part of
+  the static site and does not affect what GitHub Pages serves.
+
 ## Docs
 
 - [CroweLM Platform Specification v1.0](docs/crowelm-platform-spec.md) — architecture, data model,

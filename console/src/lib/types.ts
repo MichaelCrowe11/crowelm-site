@@ -27,25 +27,20 @@ export type Role = "user" | "assistant" | "system" | "tool";
 // ---------------------------------------------------------------------------
 
 /**
- * A lane is the unit a caller selects. It is deliberately not a model.
+ * A lane as the console sees it.
  *
- * The public promise on crowelm.crowelogic.com is that lane names stay fixed
- * while the models behind them improve — "you upgrade by doing nothing." That
- * promise only holds if the model id never leaks into a user-facing control, so
- * it appears in exactly one place in this app: the provenance detail of a
- * message that has already been answered.
+ * Routing candidates, pricing, and effort live in the gateway and are never
+ * duplicated here — a second catalog would drift, and the copy in the app layer
+ * would be the one nobody remembers to update. `resolvesTo` is what this
+ * organization's policy would actually route to, computed by the gateway, so
+ * the console can show the effect of policy without evaluating any.
  */
 export interface Lane {
   id: LaneId;
   name: string;
   badge: string;
   summary: string;
-  /**
-   * Ordered routing candidates. The gateway walks this list and takes the first
-   * entry that satisfies the caller's org policy. Order encodes preference, so
-   * changing what sits behind a lane is a change to this array and nothing else.
-   */
-  candidates: RoutingCandidate[];
+  resolvesTo: string | null;
 }
 
 export type LaneId =
@@ -54,27 +49,6 @@ export type LaneId =
   | "crowelm-code"
   | "crowelm-reason"
   | "crowelm-flash";
-
-export interface RoutingCandidate {
-  modelId: string;
-  provider: Provider;
-  /** Endpoint identity recorded in routing_log. */
-  endpoint: string;
-  /**
-   * Whether this endpoint carries a zero-retention guarantee.
-   *
-   * §8.3: maintain an explicit registry with the contractual basis recorded per
-   * entry, and do not infer it. `zeroRetentionBasis` is that record — a claim
-   * with no basis is not a guarantee, so both fields move together.
-   */
-  zeroRetention: boolean;
-  zeroRetentionBasis?: string;
-  contextWindow: number;
-  inputCostPerMTok: number;
-  outputCostPerMTok: number;
-  /** Reasoning depth this lane asks for. Distinguishes Reason from Apex on the same model. */
-  effort?: "low" | "medium" | "high" | "xhigh" | "max";
-}
 
 export type Provider = "anthropic" | "openai" | "google" | "together";
 
@@ -182,7 +156,13 @@ export interface Provenance {
 export interface RejectedCandidate {
   modelId: string;
   provider: Provider;
-  reason: "provider-not-allowed" | "zero-retention-required" | "model-disabled";
+  reason:
+    | "provider-not-allowed"
+    | "zero-retention-required"
+    // The model itself mandates retention, so it can never serve a
+    // zero-retention org — a different fact from merely lacking a guarantee.
+    | "retention-required-by-model"
+    | "model-disabled";
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +175,7 @@ export interface RejectedCandidate {
  * different conversations with the user, so they are different types here.
  */
 export type GatewayErrorCode =
+  | "unauthorized"           // 401
   | "spend-cap-reached"      // 402, §8.1
   | "no-compliant-endpoint"  // 409, §8.3
   | "lane-not-available"     // 403
@@ -212,6 +193,8 @@ export class GatewayError extends Error {
 
   get status(): number {
     switch (this.code) {
+      case "unauthorized":
+        return 401;
       case "spend-cap-reached":
         return 402;
       case "no-compliant-endpoint":

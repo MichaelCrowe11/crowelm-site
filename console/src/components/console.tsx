@@ -243,6 +243,9 @@ export function Console({ orgName, lanes, initialConversations, initialSpend }: 
 
         <div className="rail-foot">
           <SpendMeter spend={spend} />
+          <a className="disclose" href="/admin" style={{ display: "inline-block", marginTop: 12 }}>
+            keys, policy &amp; usage
+          </a>
         </div>
       </nav>
 
@@ -366,6 +369,7 @@ function GatewayErrorPanel({ error }: { error: { code: string; message: string }
 }
 
 const TITLES: Record<GatewayErrorCode, string> = {
+  unauthorized: "The gateway rejected this credential",
   "spend-cap-reached": "Spend cap reached",
   "no-compliant-endpoint": "No endpoint satisfies this organization's data policy",
   "lane-not-available": "Lane not available",

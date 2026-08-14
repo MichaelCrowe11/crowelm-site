@@ -105,7 +105,8 @@ export function Composer({
         */}
         <div className="composer-foot">
           <span>
-            {active?.badge} · {active?.candidates[0]?.modelId}
+            {active?.badge}
+            {active?.resolvesTo ? ` · ${active.resolvesTo}` : ""}
           </span>
           <span className={blocked ? "blocked" : undefined}>
             {blocked

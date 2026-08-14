@@ -1,27 +1,22 @@
 import { NextResponse } from "next/server";
-import { currentContext, spendStore } from "@/lib/context";
+import { currentContext } from "@/lib/context";
+import { fetchUsage, GatewayUnreachable } from "@/lib/gateway-client";
 
-/** Current period spend for the caller's org — the figure behind the meter. */
+/**
+ * Current-period spend for the caller's org.
+ *
+ * A proxy, not a calculation — the gateway holds the ledger and is the only
+ * thing that may answer this. Cost and billed come back side by side, which is
+ * margin per client from a single query (§5.2).
+ */
 export async function GET() {
   const ctx = currentContext();
-  const store = spendStore();
-  const [state, entries] = await Promise.all([
-    store.getState(ctx.orgId),
-    store.entries(ctx.orgId),
-  ]);
-
-  const costUsd = entries.reduce((n, e) => n + e.costUsd, 0);
-  const billedUsd = entries.reduce((n, e) => n + e.billedUsd, 0);
-
-  return NextResponse.json({
-    state,
-    // cost vs billed side by side is margin per client, straight out of the
-    // ledger — the reporting §5.2 calls out as the thing Open WebUI cannot give.
-    totals: {
-      requests: entries.length,
-      costUsd,
-      billedUsd,
-      marginUsd: billedUsd - costUsd,
-    },
-  });
+  try {
+    return NextResponse.json(await fetchUsage(ctx.orgId));
+  } catch (cause) {
+    if (cause instanceof GatewayUnreachable) {
+      return NextResponse.json({ error: cause.message }, { status: 503 });
+    }
+    throw cause;
+  }
 }

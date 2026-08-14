@@ -1,28 +1,69 @@
 import { Console } from "@/components/console";
-import { conversationStore, currentContext, spendStore } from "@/lib/context";
-import { LANES } from "@/lib/lanes";
+import { conversationStore, currentContext } from "@/lib/context";
+import { fetchLanes, fetchUsage, GatewayUnreachable } from "@/lib/gateway-client";
 
 export const dynamic = "force-dynamic";
 
 /**
  * The console shell is a server component: it reads the caller's org, their
- * conversations, and current spend on the server and hands them to the chat
- * surface as initial state. Only the chat surface itself is a client component,
- * because only it needs a stream buffer and a composer draft.
+ * conversations, and the lane catalog and spend state from the gateway, then
+ * hands them to the chat surface as initial state. Only the chat surface is a
+ * client component, because only it needs a stream buffer and a composer draft.
  */
 export default async function Page() {
   const ctx = currentContext();
-  const [conversations, spend] = await Promise.all([
-    conversationStore().listConversations(ctx.orgId, ctx.userId),
-    spendStore().getState(ctx.orgId),
-  ]);
 
+  const conversations = await conversationStore().listConversations(
+    ctx.orgId,
+    ctx.userId,
+  );
+
+  try {
+    const [lanes, usage] = await Promise.all([
+      fetchLanes(ctx.orgId),
+      fetchUsage(ctx.orgId),
+    ]);
+
+    return (
+      <Console
+        orgName={ctx.orgName}
+        lanes={lanes}
+        initialConversations={conversations}
+        initialSpend={usage.spend}
+      />
+    );
+  } catch (cause) {
+    // The console cannot invent a lane catalog or a spend cap — both belong to
+    // the gateway. Without it there is nothing honest to render, so say so
+    // plainly rather than showing an interface that would silently lie about
+    // what it costs.
+    if (cause instanceof GatewayUnreachable) {
+      return <GatewayDown message={cause.message} />;
+    }
+    throw cause;
+  }
+}
+
+function GatewayDown({ message }: { message: string }) {
   return (
-    <Console
-      orgName={ctx.orgName}
-      lanes={LANES}
-      initialConversations={conversations}
-      initialSpend={spend}
-    />
+    <main className="thread">
+      <div className="thread-inner">
+        <div className="empty">
+          <div className="overline">CroweLM Console</div>
+          <h1>
+            The gateway is <i>unreachable.</i>
+          </h1>
+          <p>
+            Every request goes through the CroweLM Gateway so that spend caps and
+            data-handling policy have one place to be enforced. The console holds
+            neither, so it cannot answer anything on its own.
+          </p>
+          <div className="gateway-error" style={{ marginTop: 28 }}>
+            <span className="code">gateway unreachable</span>
+            <p>{message}</p>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }

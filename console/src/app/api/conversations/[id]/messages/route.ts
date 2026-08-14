@@ -1,26 +1,36 @@
 import { NextResponse } from "next/server";
-import { conversationStore, currentContext, spendStore } from "@/lib/context";
-import { dispatch } from "@/lib/gateway/dispatch";
-import { isLaneId } from "@/lib/lanes";
+import { conversationStore, currentContext } from "@/lib/context";
+import { chat } from "@/lib/gateway-client";
 import { deriveTitle } from "@/lib/store";
 import { encodeEvent, type StreamEvent } from "@/lib/stream-protocol";
-import type { ContentBlock, FinishReason, Message, Provenance, Usage } from "@/lib/types";
+import type {
+  ContentBlock,
+  FinishReason,
+  LaneId,
+  Message,
+  Provenance,
+  Usage,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const LANE_IDS: LaneId[] = [
+  "crowelm-apex",
+  "crowelm-core",
+  "crowelm-code",
+  "crowelm-reason",
+  "crowelm-flash",
+];
 
 interface Body {
   laneId: string;
   /** New turn: the user's text. Required unless `regenerateFrom` is set. */
   text?: string;
-  /** Parent to attach the new user message under. */
   parentId?: string | null;
   /**
-   * Re-answer an existing user message instead of adding a new one.
-   *
-   * The new assistant turn attaches under the same parent as the previous one,
-   * so the two become siblings rather than one overwriting the other. This is
-   * the whole reason `messages.parentId` is normalized — regenerate is a tree
-   * operation, and it is free once the tree exists.
+   * Re-answer an existing user message instead of adding a new one. The new
+   * assistant turn attaches under the same parent, so the two become siblings
+   * rather than one overwriting the other.
    */
   regenerateFrom?: string;
   maxTokens?: number;
@@ -40,18 +50,15 @@ export async function POST(
   }
 
   const body = (await request.json()) as Body;
-  if (!isLaneId(body.laneId)) {
+  if (!LANE_IDS.includes(body.laneId as LaneId)) {
     return NextResponse.json({ error: `Unknown lane "${body.laneId}"` }, { status: 400 });
   }
-  // Bound to a const so the narrowing survives the awaits below.
-  const laneId = body.laneId;
+  const laneId = body.laneId as LaneId;
 
   let userMessage: Message;
 
   if (body.regenerateFrom) {
-    const found = (await store.listMessages(id)).find(
-      (m) => m.id === body.regenerateFrom,
-    );
+    const found = (await store.listMessages(id)).find((m) => m.id === body.regenerateFrom);
     if (!found || found.role !== "user") {
       return NextResponse.json(
         { error: "regenerateFrom must name a user message in this conversation" },
@@ -88,36 +95,31 @@ export async function POST(
   // the conversation — sibling branches are alternatives, not context.
   const existing = await store.listMessages(id);
   const history = ancestryOf(existing, userMessage.id).map((m) => ({
-    role: m.role,
-    content: m.content,
+    role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+    content: textOf(m.content),
   }));
 
-  const events = dispatch(
-    {
-      requestId: crypto.randomUUID(),
-      orgId: ctx.orgId,
-      userId: ctx.userId,
-      laneId,
-      history,
-      maxTokens: body.maxTokens ?? 2048,
-      policy: ctx.policy,
-      markupPct: ctx.markupPct,
-      signal: request.signal,
-    },
-    { spend: spendStore(), newId: () => crypto.randomUUID() },
-  );
+  const assistantId = crypto.randomUUID();
+  const events = chat({
+    orgId: ctx.orgId,
+    laneId,
+    messages: history,
+    maxTokens: body.maxTokens ?? 2048,
+    signal: request.signal,
+    messageId: assistantId,
+  });
 
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      // Accumulated so the assistant turn can be persisted even if the client
-      // goes away mid-stream. §9: a closed tab must not lose a long response.
-      let assistantId: string | null = null;
+      // Accumulated so the assistant turn is persisted even if the client goes
+      // away mid-stream. §9: a closed tab must not lose a long response.
       let provenance: Provenance | null = null;
       let usage: Usage | null = null;
       let finishReason: FinishReason = "error";
       let buffer = "";
+      let sawMeta = false;
       let clientGone = false;
 
       const send = (event: StreamEvent) => {
@@ -125,8 +127,8 @@ export async function POST(
         try {
           controller.enqueue(encoder.encode(encodeEvent(event)));
         } catch {
-          // The client hung up. Keep consuming so the generator reaches its
-          // finally block, reconciles the reservation, and settles the ledger.
+          // The client hung up. Keep consuming so the gateway stream drains and
+          // its reservation reconciles rather than waiting for the sweeper.
           clientGone = true;
         }
       };
@@ -135,7 +137,7 @@ export async function POST(
         for await (const event of events) {
           switch (event.type) {
             case "meta":
-              assistantId = event.messageId;
+              sawMeta = true;
               provenance = event.provenance;
               break;
             case "delta":
@@ -151,7 +153,10 @@ export async function POST(
           send(event);
         }
       } finally {
-        if (assistantId) {
+        // A refused request never reached a model, so there is no assistant
+        // turn to record — persisting an empty one would leave a blank bubble
+        // in the thread and a dead parent for any later branch.
+        if (sawMeta) {
           const content: ContentBlock[] = [{ type: "text", text: buffer }];
           await store.appendMessage({
             id: assistantId,
@@ -191,4 +196,11 @@ function ancestryOf(messages: Message[], leafId: string): Message[] {
     cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
   }
   return chain;
+}
+
+function textOf(blocks: ContentBlock[]): string {
+  return blocks
+    .filter((b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text")
+    .map((b) => b.text)
+    .join("\n");
 }

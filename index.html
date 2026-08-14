@@ -334,7 +334,10 @@ curl <span class="k">$OPENAI_BASE_URL</span>/chat/completions \
         <li>Rate and spend ceilings included</li>
         <li>Usage endpoint</li>
       </ul>
-      <a class="button" href="mailto:michael@crowelogic.com?subject=CroweLM%20Solo">Start</a>
+      <!-- STRIPE-PAYMENT-LINK-SOLO: replace this href with the Solo Payment Link
+           from pay.crowelogic.com. Until it is replaced this button does nothing,
+           which is deliberate — a wrong link takes money for the wrong plan. -->
+      <a class="button" href="#stripe-payment-link-solo-not-set">Start</a>
     </div>
     <div class="plan feature">
       <span class="label">Studio</span>
@@ -346,7 +349,9 @@ curl <span class="k">$OPENAI_BASE_URL</span>/chat/completions \
         <li>Per-seat keys with separate limits</li>
         <li>Direct line for support</li>
       </ul>
-      <a class="button primary" href="mailto:michael@crowelogic.com?subject=CroweLM%20Studio">Start</a>
+      <!-- STRIPE-PAYMENT-LINK-STUDIO: replace this href with the Studio Payment
+           Link from pay.crowelogic.com. Same reasoning as Solo above. -->
+      <a class="button primary" href="#stripe-payment-link-studio-not-set">Start</a>
     </div>
     <div class="plan">
       <span class="label">Company</span>
@@ -362,6 +367,12 @@ curl <span class="k">$OPENAI_BASE_URL</span>/chat/completions \
     </div>
   </div>
   <p class="lede" style="margin-top:32px">Prepay three months and take $50 per month off Solo or Studio.</p>
+  <!-- FULFILMENT-PROMISE: nothing provisions a key automatically today — keys are
+       issued by hand after payment. Set this to the turnaround you will actually
+       hold to, or delete the line if provisioning becomes automatic. Saying
+       nothing is the one option that isn't honest: the buyer has just paid and
+       has no idea whether to wait or to email. -->
+  <p class="lede" style="margin-top:12px">Your key and endpoint arrive by email within TODO-SET-TURNAROUND of payment.</p>
 </section>
 
 <section class="shell" id="desktop">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { money } from "./spend-meter";
+import { ThemeToggle } from "./theme-toggle";
 import type { ApiKeySummary, OrgPolicyShape } from "@/lib/gateway-client";
 import type { SpendState } from "@/lib/types";
 
@@ -79,16 +80,19 @@ export function AdminView({
   }
 
   return (
-    <main className="thread">
-      <div className="thread-inner">
+    <main className="transcript">
+      <div className="admin">
         <div className="admin-head">
           <div>
-            <div className="overline">Admin</div>
+            <div className="mono-cap">Admin</div>
             <h1>{orgName}</h1>
           </div>
-          <a className="disclose" href="/">
-            back to chat
-          </a>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <a className="side-link" href="/">
+              back to chat
+            </a>
+            <ThemeToggle />
+          </div>
         </div>
 
         {error && (
@@ -191,7 +195,7 @@ export function AdminView({
               <code>{issued.key}</code>
               <button
                 type="button"
-                className="disclose"
+                className="rc-more"
                 onClick={() => setIssued(null)}
               >
                 I have stored it
@@ -240,7 +244,7 @@ export function AdminView({
                       ) : (
                         <button
                           type="button"
-                          className="disclose"
+                          className="rc-more"
                           disabled={busy}
                           onClick={() => revoke(key.id)}
                         >

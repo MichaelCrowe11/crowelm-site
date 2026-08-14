@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Composer } from "./composer";
+import { Lockup } from "./lockup";
 import { MessageView } from "./message-view";
 import { SpendMeter } from "./spend-meter";
+import { ThemeToggle } from "./theme-toggle";
 import type { BranchPoint } from "@/lib/store";
 import { parseStream } from "@/lib/stream-protocol";
 import type {
@@ -89,9 +91,9 @@ export function Console({ orgName, lanes, initialConversations, initialSpend }: 
    * Run one turn and consume the event stream.
    *
    * `meta` arrives before the first token, so provenance is on screen while the
-   * answer is still streaming rather than appearing after it lands. On
-   * completion the conversation is refetched, because the persisted message
-   * carries the reconciled usage and the server is the authority on it.
+   * answer streams rather than appearing after it. On completion the
+   * conversation is refetched — the persisted message carries the reconciled
+   * usage, and the server is the authority on it.
    */
   async function runTurn(conversationId: string, body: Record<string, unknown>) {
     const controller = new AbortController();
@@ -200,60 +202,64 @@ export function Console({ orgName, lanes, initialConversations, initialSpend }: 
 
   return (
     <div className="shell">
-      <nav className="rail" aria-label="Conversations">
-        <div className="rail-head">
-          <span className="wordmark">
-            Crowe<i>LM</i>
-          </span>
-          <div className="rail-org">{orgName}</div>
+      <nav className="sidebar" aria-label="Conversations">
+        <div className="side-head">
+          <Lockup className="lockup" />
+          <div className="side-org mono-cap">{orgName}</div>
         </div>
 
-        <button type="button" className="new-chat" onClick={startNew}>
+        <button type="button" className="side-new" onClick={startNew}>
           <span aria-hidden="true">+</span> New conversation
         </button>
 
-        <div className="rail-list">
-          {conversations.length > 0 && <div className="rail-section">Recent</div>}
-          {conversations.map((conversation) => (
-            <div key={conversation.id} className="conv" aria-current={conversation.id === activeId}>
-              <button
-                type="button"
-                onClick={() => selectConversation(conversation.id)}
-                style={{
-                  flex: 1,
-                  textAlign: "left",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
+        <div className="drawer">
+          {conversations.length > 0 && (
+            <div className="drawer-head mono-cap">Sessions</div>
+          )}
+          <div className="sess-list">
+            {conversations.map((conversation) => (
+              <div
+                key={conversation.id}
+                className={`sess-row${conversation.id === activeId ? " current" : ""}`}
               >
-                {conversation.title ?? "Untitled"}
-              </button>
-              <button
-                type="button"
-                className="conv-delete"
-                onClick={() => deleteConversation(conversation.id)}
-                aria-label={`Delete ${conversation.title ?? "conversation"}`}
-              >
-                ×
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  className="sess-main"
+                  onClick={() => selectConversation(conversation.id)}
+                  aria-current={conversation.id === activeId}
+                >
+                  <div className="sess-title">{conversation.title ?? "Untitled"}</div>
+                  <div className="sess-when">{relative(conversation.updatedAt)}</div>
+                </button>
+                <button
+                  type="button"
+                  className="sess-del"
+                  onClick={() => deleteConversation(conversation.id)}
+                  aria-label={`Delete ${conversation.title ?? "conversation"}`}
+                >
+                  del
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="rail-foot">
+        <div className="side-foot">
           <SpendMeter spend={spend} />
-          <a className="disclose" href="/admin" style={{ display: "inline-block", marginTop: 12 }}>
-            keys, policy &amp; usage
-          </a>
+          <div className="side-links">
+            <a className="side-link" href="/admin">
+              keys · policy · usage
+            </a>
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
 
       <main className="main">
-        <div className="thread">
-          <div className="thread-inner">
+        <div className="transcript">
+          <div className="transcript-inner">
             {empty ? (
-              <EmptyState lanes={lanes} onPick={(id) => setLane(id)} active={lane} />
+              <Welcome lanes={lanes} active={lane} onPick={setLane} />
             ) : (
               <>
                 {messages.map((message) => (
@@ -262,9 +268,7 @@ export function Console({ orgName, lanes, initialConversations, initialSpend }: 
                     message={message}
                     branch={branches[message.id]}
                     onSwitchBranch={switchBranch}
-                    onRegenerate={
-                      message.role === "assistant" ? regenerate : undefined
-                    }
+                    onRegenerate={message.role === "assistant" ? regenerate : undefined}
                   />
                 ))}
 
@@ -308,7 +312,7 @@ export function Console({ orgName, lanes, initialConversations, initialSpend }: 
   );
 }
 
-function EmptyState({
+function Welcome({
   lanes,
   active,
   onPick,
@@ -318,11 +322,9 @@ function EmptyState({
   onPick: (id: LaneId) => void;
 }) {
   return (
-    <div className="empty">
-      <div className="overline">CroweLM Console</div>
-      <h1>
-        Five lanes, one <i>interface.</i>
-      </h1>
+    <div className="welcome">
+      <Lockup className="welcome-lockup" />
+      <h1>Five lanes, one interface.</h1>
       <p>
         Each lane is tuned to a job rather than a vendor. Every turn shows what it
         cost and which endpoint served it, and every request is checked against
@@ -330,21 +332,20 @@ function EmptyState({
         leaves the gateway.
       </p>
 
-      <div className="lane-table">
+      <div className="lane-chips">
         {lanes.map((l) => (
           <button
             key={l.id}
             type="button"
-            className="lane-row"
-            onClick={() => onPick(l.id)}
+            className="lane-chip"
+            data-lane={l.id}
             aria-pressed={l.id === active}
+            onClick={() => onPick(l.id)}
           >
-            <div>
-              <h3>{l.name}</h3>
-              <code>{l.id}</code>
-            </div>
-            <p>{l.summary}</p>
-            <small>{l.badge}</small>
+            <span className="lane-dot" aria-hidden="true" />
+            <b>{l.name}</b>
+            <small>{l.summary}</small>
+            <span className="resolves">{l.resolvesTo ?? "—"}</span>
           </button>
         ))}
       </div>
@@ -353,7 +354,7 @@ function EmptyState({
 }
 
 /**
- * A refused request is not a crash, and the two refusals that matter are not the
+ * A refused request is not a crash, and the refusals that matter are not the
  * same conversation with the user: one is about money, the other is a
  * contractual guarantee doing its job.
  */
@@ -375,3 +376,11 @@ const TITLES: Record<GatewayErrorCode, string> = {
   "lane-not-available": "Lane not available",
   "upstream-error": "The provider returned an error",
 };
+
+function relative(iso: string): string {
+  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}

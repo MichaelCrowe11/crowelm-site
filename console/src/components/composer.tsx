@@ -45,14 +45,18 @@ export function Composer({
   }
 
   return (
-    <div className="composer-wrap">
+    <div className="composer-wrap" data-lane={lane}>
       <div className="composer">
-        <div className="lanes-strip" role="group" aria-label="Lane">
+        {/* Segmented control, matching the desktop's autonomy selector. The
+            active segment takes the lane's colour, so the control and the
+            message rail agree without a legend. */}
+        <div className="seg" role="group" aria-label="Lane">
           {lanes.map((l) => (
             <button
               key={l.id}
               type="button"
-              className="lane-chip"
+              className={`seg-btn${l.id === lane ? " active" : ""}`}
+              data-lane={l.id}
               aria-pressed={l.id === lane}
               onClick={() => onLaneChange(l.id)}
               title={l.summary}
@@ -84,12 +88,7 @@ export function Composer({
             }}
           />
           {streaming ? (
-            <button
-              type="button"
-              className="send"
-              data-variant="stop"
-              onClick={onStop}
-            >
+            <button type="button" className="send" data-variant="stop" onClick={onStop}>
               Stop
             </button>
           ) : (
@@ -99,10 +98,7 @@ export function Composer({
           )}
         </div>
 
-        {/*
-          Headroom before you commit, not a surprise afterward. A user near the
-          cap can see it here rather than discovering it from a 402.
-        */}
+        {/* Headroom before you commit, rather than a surprise 402 afterward. */}
         <div className="composer-foot">
           <span>
             {active?.badge}

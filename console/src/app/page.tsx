@@ -46,10 +46,10 @@ export default async function Page() {
 
 function GatewayDown({ message }: { message: string }) {
   return (
-    <main className="thread">
-      <div className="thread-inner">
-        <div className="empty">
-          <div className="overline">CroweLM Console</div>
+    <main className="transcript">
+      <div className="transcript-inner">
+        <div className="welcome">
+          <div className="mono-cap">CroweLM</div>
           <h1>
             The gateway is <i>unreachable.</i>
           </h1>

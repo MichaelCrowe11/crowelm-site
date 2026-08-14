@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { money } from "./spend-meter";
+import { renderMarkdown } from "@/lib/markdown";
 import type { BranchPoint } from "@/lib/store";
 import type { ContentBlock, Message, Provenance, Usage } from "@/lib/types";
 
@@ -13,6 +14,14 @@ interface Props {
   onRegenerate?: (message: Message) => void;
 }
 
+/**
+ * A turn, laid out the way Crowe Logic Desktop lays one out: a small avatar
+ * column, then a body bounded on the left by a rail in the lane's colour.
+ *
+ * The rail is what makes provenance work visually — the routing dot hangs off
+ * it, so "which endpoint answered this" reads as a marker on the turn rather
+ * than a caption bolted underneath.
+ */
 export function MessageView({
   message,
   branch,
@@ -24,37 +33,150 @@ export function MessageView({
   const text = textOf(message.content);
 
   return (
-    <article className="msg" data-role={message.role}>
-      <header className="msg-role">
-        <span className="who">{isAssistant ? "CroweLM" : "You"}</span>
+    <article
+      className={`msg ${isAssistant ? "assistant" : "user"}`}
+      data-lane={message.laneId ?? undefined}
+    >
+      <div className="who">
+        {isAssistant ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="mark" src="/brand/crowe-logic-mark.svg" alt="CroweLM" />
+        ) : (
+          <div className="u" aria-hidden="true">
+            You
+          </div>
+        )}
+      </div>
+
+      <div className="body">
+        {/*
+          Streaming output is announced politely, not assertively: an assertive
+          region would interrupt a screen reader on every token.
+        */}
+        <div
+          className="said"
+          aria-live={streaming ? "polite" : "off"}
+          aria-busy={streaming || undefined}
+        >
+          {isAssistant ? (
+            <>
+              {renderMarkdown(text)}
+              {streaming && <span className="caret" aria-hidden="true" />}
+            </>
+          ) : (
+            <p style={{ whiteSpace: "pre-wrap" }}>{text}</p>
+          )}
+        </div>
+
+        {isAssistant && !streaming && (
+          <RouteCard
+            usage={message.usage}
+            provenance={message.provenance}
+            branch={branch}
+            text={text}
+            onSwitchBranch={onSwitchBranch}
+            onRegenerate={onRegenerate ? () => onRegenerate(message) : undefined}
+          />
+        )}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * What it cost and who served it, on the rail.
+ *
+ * Cost comes from the reconciled ledger entry rather than an estimate;
+ * provenance is the same record written to `routing_log`, which is the artifact
+ * a client is handed when they ask to be shown their data never touched a
+ * training-eligible endpoint.
+ */
+function RouteCard({
+  usage,
+  provenance,
+  branch,
+  text,
+  onSwitchBranch,
+  onRegenerate,
+}: {
+  usage: Usage | null;
+  provenance: Provenance | null;
+  branch?: BranchPoint;
+  text: string;
+  onSwitchBranch?: (id: string) => void;
+  onRegenerate?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  if (!usage && !provenance) return null;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      // Clipboard access can be refused; silently leaving the label alone is a
+      // better outcome than an error toast for a copy button.
+    }
+  }
+
+  return (
+    <>
+      <div className="routecard">
+        {provenance && <span>{provenance.modelId}</span>}
+
+        {provenance && (
+          <span
+            className="rc-token"
+            data-kind={provenance.zeroRetention ? "zdr" : "retained"}
+            title={
+              provenance.zeroRetentionBasis ??
+              "This endpoint does not carry a zero-retention guarantee."
+            }
+          >
+            {provenance.zeroRetention ? "zero retention" : "standard retention"}
+          </span>
+        )}
+
+        {usage && (
+          <span className="cost">
+            {money(usage.billedUsd)}
+            <span style={{ color: "var(--muted)" }}>
+              {" "}
+              · {usage.inputTokens.toLocaleString()} in /{" "}
+              {usage.outputTokens.toLocaleString()} out
+            </span>
+          </span>
+        )}
+
         {branch && onSwitchBranch && (
           <BranchSwitcher branch={branch} onSwitch={onSwitchBranch} />
         )}
-      </header>
 
-      {/*
-        Streaming output is announced politely rather than assertively: an
-        assertive region would interrupt a screen reader on every token. §9 asks
-        for live regions on streaming output; this is the version that is
-        actually usable.
-      */}
-      <div
-        className="msg-body"
-        aria-live={streaming ? "polite" : "off"}
-        aria-busy={streaming || undefined}
-      >
-        {text}
-        {streaming && <span className="caret" aria-hidden="true" />}
+        {provenance && (
+          <button
+            type="button"
+            className="rc-more"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+          >
+            {open ? "hide routing" : "routing"}
+          </button>
+        )}
+        {onRegenerate && (
+          <button type="button" className="rc-more" onClick={onRegenerate}>
+            regenerate
+          </button>
+        )}
+        <button type="button" className="msg-copy" onClick={copy}>
+          {copied ? "copied" : "copy"}
+        </button>
       </div>
 
-      {isAssistant && !streaming && (
-        <MessageFooter
-          usage={message.usage}
-          provenance={message.provenance}
-          onRegenerate={onRegenerate ? () => onRegenerate(message) : undefined}
-        />
-      )}
-    </article>
+      {open && provenance && <RoutingDetail provenance={provenance} usage={usage} />}
+    </>
   );
 }
 
@@ -94,77 +216,6 @@ function BranchSwitcher({
   );
 }
 
-/**
- * What it cost and who served it, under every answer.
- *
- * These two facts are the product. Cost comes from the reconciled ledger entry,
- * not an estimate; provenance is the same record written to `routing_log`, which
- * is the artifact a client is handed when they ask to be shown their data never
- * touched a training-eligible endpoint.
- */
-function MessageFooter({
-  usage,
-  provenance,
-  onRegenerate,
-}: {
-  usage: Usage | null;
-  provenance: Provenance | null;
-  onRegenerate?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  if (!usage && !provenance) return null;
-
-  return (
-    <>
-      <footer className="msg-foot">
-        {usage && (
-          <span className="cost">
-            {money(usage.billedUsd)}
-            <span style={{ color: "var(--quiet)" }}>
-              {" "}
-              · {usage.inputTokens.toLocaleString()} in /{" "}
-              {usage.outputTokens.toLocaleString()} out
-            </span>
-          </span>
-        )}
-
-        {provenance && (
-          <>
-            <span className="tag">{provenance.modelId}</span>
-            <span
-              className="tag"
-              data-kind={provenance.zeroRetention ? "zdr" : "retained"}
-              title={
-                provenance.zeroRetentionBasis ??
-                "This endpoint does not carry a zero-retention guarantee."
-              }
-            >
-              {provenance.zeroRetention ? "zero retention" : "standard retention"}
-            </span>
-            <button
-              type="button"
-              className="disclose"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-            >
-              {open ? "hide routing" : "routing"}
-            </button>
-          </>
-        )}
-
-        {onRegenerate && (
-          <button type="button" className="disclose" onClick={onRegenerate}>
-            regenerate
-          </button>
-        )}
-      </footer>
-
-      {open && provenance && <RoutingDetail provenance={provenance} usage={usage} />}
-    </>
-  );
-}
-
 function RoutingDetail({
   provenance,
   usage,
@@ -173,7 +224,7 @@ function RoutingDetail({
   usage: Usage | null;
 }) {
   return (
-    <div className="routing">
+    <div className="routing-detail">
       <dl>
         <dt>request</dt>
         <dd>{provenance.requestId}</dd>
@@ -201,7 +252,8 @@ function RoutingDetail({
             <dd>{money(usage.costUsd)}</dd>
             <dt>billed</dt>
             <dd>
-              {money(usage.billedUsd)} · margin {money(usage.billedUsd - usage.costUsd)}
+              {money(usage.billedUsd)} · margin{" "}
+              {money(usage.billedUsd - usage.costUsd)}
             </dd>
           </>
         )}
@@ -213,7 +265,7 @@ function RoutingDetail({
           <ul>
             {provenance.rejected.map((r) => (
               <li key={r.modelId}>
-                {r.modelId} — {REASONS[r.reason]}
+                {r.modelId} — {REASONS[r.reason] ?? r.reason}
               </li>
             ))}
           </ul>
@@ -227,6 +279,8 @@ const REASONS: Record<string, string> = {
   "provider-not-allowed": "provider not on this organization's allowlist",
   "zero-retention-required":
     "no zero-retention guarantee, and this organization requires one",
+  "retention-required-by-model":
+    "this model mandates data retention and cannot serve a zero-retention organization",
   "model-disabled": "model disabled in the catalog",
 };
 

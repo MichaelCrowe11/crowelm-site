@@ -31,10 +31,10 @@ export default async function AdminPage() {
   } catch (cause) {
     if (cause instanceof GatewayUnreachable) {
       return (
-        <main className="thread">
-          <div className="thread-inner">
-            <div className="empty">
-              <div className="overline">Admin</div>
+        <main className="transcript">
+          <div className="transcript-inner">
+            <div className="welcome">
+              <div className="mono-cap">Admin</div>
               <h1>
                 The gateway is <i>unreachable.</i>
               </h1>

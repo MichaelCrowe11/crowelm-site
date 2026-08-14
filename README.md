@@ -6,12 +6,6 @@ A single static page. `index.html` is self-contained (inline CSS, no build step)
 `fonts/` hold the assets it references. Served by GitHub Pages straight from the repository root —
 there is no build config — with the custom domain set in `CNAME`.
 
-## Contents
-
-`index.html` + `brand/` + `fonts/` — the page above, and nothing else. It is
-self-contained, has no build step, and is served straight from the repository
-root.
-
 ## The product
 
 The CroweLM console and gateway — the chat application this page sells — live in

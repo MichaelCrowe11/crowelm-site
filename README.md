@@ -8,10 +8,16 @@ there is no build config — with the custom domain set in `CNAME`.
 
 ## Contents
 
-- `index.html` + `brand/` + `fonts/` — the marketing site above.
-- [`console/`](console/) — the CroweLM console: the chat interface itself, built
-  against the platform spec. A Next.js app with its own build; it is not part of
-  the static site and does not affect what GitHub Pages serves.
+`index.html` + `brand/` + `fonts/` — the page above, and nothing else. It is
+self-contained, has no build step, and is served straight from the repository
+root.
+
+## The product
+
+The CroweLM console and gateway — the chat application this page sells — live in
+[MichaelCrowe11/crowelogicwebapp](https://github.com/MichaelCrowe11/crowelogicwebapp)
+and deploy to CroweLM.com. They were briefly developed in this repository and
+were moved once they had somewhere to belong.
 
 ## Docs
 

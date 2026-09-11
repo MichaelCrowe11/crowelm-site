@@ -1,21 +1,47 @@
 # crowelm-site
 
-Marketing site for CroweLM Endpoints — [crowelm.crowelogic.com](https://crowelm.crowelogic.com).
+One static HTML page that describes CroweLM Endpoints and takes inquiries by email.
 
-A single static page. `index.html` is self-contained (inline CSS, no build step); `brand/` and
-`fonts/` hold the assets it references. Served by GitHub Pages straight from the repository root —
-there is no build config — with the custom domain set in `CNAME`.
+## Status
 
-## The product
+working. `crowelm.crowelogic.com` resolves (CNAME to `michaelcrowe11.github.io`; the `crowelogic.com` nameservers are at Cloudflare) and GitHub Pages serves this repository from it over HTTPS. Checked 2026-09-10: `curl -sI https://crowelm.crowelogic.com` returned `HTTP/2 200` with `server: GitHub.com`, and the served HTML was byte-identical to `index.html` at commit 58de07f. Nothing on the page talks to a backend. Every button is an in-page anchor or a `mailto:` link. There is no checkout, no signup form, and no usage endpoint behind this page.
 
-The CroweLM console and gateway — the chat application this page sells — live in
-[MichaelCrowe11/crowelogicwebapp](https://github.com/MichaelCrowe11/crowelogicwebapp)
-and deploy to CroweLM.com. They were briefly developed in this repository and
-were moved once they had somewhere to belong.
+## Install and first run
 
-## Docs
+There is no build step and no dependency file. Serve the repository root with any static file server.
 
-- [CroweLM Platform Specification v1.0](docs/crowelm-platform-spec.md) — architecture, data model,
-  and migration plan for moving CroweLM off the white-labeled Open WebUI deployment onto a
-  Crowe Logic owned platform. Draft for engineering handoff; the platform itself is not built in
-  this repository.
+```
+$ python3 -m http.server 8123 --bind 127.0.0.1
+$ curl -sI http://127.0.0.1:8123/ | head -3
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.14
+Date: Fri, 11 Sep 2026 04:38:13 GMT
+$ curl -s http://127.0.0.1:8123/ | grep -o "<title>.*</title>"
+<title>CroweLM Endpoints | Crowe Logic</title>
+```
+
+Run on 2026-09-10 with Python 3.13.14 on macOS. Not run: a browser render, an HTML validator.
+
+## What runs today
+
+- `index.html` (398 lines, inline CSS, no JavaScript): header, hero, five model lanes (Apex, Core, Code, Reason, Flash), a three-step section on pointing an OpenAI-format client at a key, a pricing section, a Crowe Logic Desktop section with a download link, and a contact footer.
+- `fonts/`: Fraunces, Inter, and JetBrains Mono as local woff2 files, loaded by `@font-face` rules in `index.html`.
+- `brand/crowe-logic-mark.png`: the mark used in the header and as the icon.
+- `CNAME`: `crowelm.crowelogic.com`. GitHub Pages builds from branch `main`, path `/`. HTTPS is enforced; the certificate on file expires 2026-10-24 and GitHub renews it.
+- `docs/crowelm-platform-spec.md`: a 732-line draft dated August 13, 2026, describing a move of the CroweLM chat product off a white-labeled Open WebUI deployment. It is a document. Nothing in it is built in this repository.
+
+## Roadmap
+
+Not built. The spec in `docs/` proposes a gateway, a console, and a data model. If that work happens it will live in another repository, not here.
+
+## Limits
+
+- This is the marketing page, not the gateway. The CroweLM chat product the page describes is not in this repository. The previous README pointed at `MichaelCrowe11/crowelogicwebapp` for it; that repository is private and its state was not checked for this README.
+- Prices are hardcoded text (listed in code, `index.html` lines 330, 342, and 364): Solo $150 per month, Studio $250 per month, Company "Custom", and $50 per month off for a three-month prepay. Nothing checks them against Stripe or any other source. Treat them as page copy.
+- The page describes streaming, tool calling, per-key rate and spend ceilings, and a usage endpoint. None of that can be exercised from this repository.
+- The download link goes to `crowe-releases.yellow-block-3adc.workers.dev`, which returned `HTTP/2 200` on 2026-09-10. What it serves was not checked.
+- No analytics, no forms, no JavaScript, no tests.
+
+## License and contact
+
+No license file. Contact: michael@crowelogic.com.
